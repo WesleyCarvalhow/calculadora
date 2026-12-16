@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202020">
+  <title>Calculadora</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      background: #111;
+      color: #f5f5f5;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: #111;
+    }
+
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid #68c7f5; outline-offset: 2px; }
+
+    .calculator {
+      width: min(100%, 360px);
+      padding: 8px;
+      border: 1px solid #343434;
+      border-radius: 8px;
+      background: #202020;
+      box-shadow: 0 18px 55px rgba(0, 0, 0, .45);
+    }
+
+    .topbar {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 6px;
+    }
+
+    .app-mark { color: #70c8f4; font-size: 1.1rem; }
+    .heading { flex: 1; min-width: 0; }
+    .heading p { margin: 0; color: #a7a7a7; font-size: .73rem; }
+    .heading h1 { margin: 1px 0 0; font-size: 1.12rem; font-weight: 600; }
+
+    .icon-button {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: #d7d7d7;
+      font-size: 1.3rem;
+    }
+
+    .icon-button:hover, .memory-button:hover { background: #303030; }
+
+    .display {
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      overflow: hidden;
+      padding: 6px 12px 12px;
+      text-align: right;
+    }
+
+    .expression {
+      width: 100%;
+      min-height: 20px;
+      overflow: hidden;
+      color: #a5a5a5;
+      font-size: .86rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .screen {
+      width: 100%;
+      overflow: hidden;
+      font-size: clamp(2.55rem, 12vw, 3.1rem);
+      font-weight: 600;
+      line-height: 1.15;
+      text-overflow: clip;
+      white-space: nowrap;
+    }
+
+    .memory-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 2px;
+      margin: 0 0 5px;
+    }
+
+    .memory-button {
+      min-width: 0;
+      min-height: 34px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #c7c7c7;
+      font-size: .72rem;
+      font-weight: 600;
+    }
+
+    .memory-button:disabled { color: #656565; cursor: default; }
+    .memory-button:disabled:hover { background: transparent; }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2px;
+    }
+
+    .key {
+      min-width: 0;
+      min-height: 51px;
+      border: 1px solid #202020;
+      border-radius: 5px;
+      background: #323232;
+      color: #f4f4f4;
+      font-size: 1.05rem;
+      transition: background .12s;
+    }
+
+    .key:hover { background: #414141; }
+    .key:active { background: #505050; }
+    .key.function { background: #292929; font-size: .92rem; }
+    .key.function:hover { background: #383838; }
+    .key.operator { font-size: 1.25rem; }
+    .key.equals { border-color: #42b8ee; background: #42b8ee; color: #111; font-size: 1.25rem; }
+    .key.equals:hover { background: #64c8f5; }
+
+    .panel {
+      margin: 8px 0 2px;
+      padding: 12px;
+      border-top: 1px solid #393939;
+      color: #ddd;
+      font-size: .84rem;
+    }
+
+    .panel[hidden] { display: none; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .panel-heading h2 { margin: 0; font-size: .9rem; font-weight: 600; }
+    .text-button {
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #8bd5f7;
+      font-size: .76rem;
+    }
+
+    .text-button:hover { background: #303030; }
+    .history-list { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .history-item { padding: 7px 8px; border-radius: 4px; background: #292929; text-align: right; }
+    .empty { margin: 10px 0 0; color: #929292; }
+
+    @media (max-width: 380px) {
+      body { padding: 8px; }
+      .calculator { padding: 6px; }
+      .key { min-height: 48px; }
+    }
+
+    @media (max-height: 600px) {
+      body { place-items: start center; }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Calculadora padrão">
+    <header class="topbar">
+      <span class="app-mark" aria-hidden="true">▦</span>
+      <div class="heading">
+        <p>Calculadora</p>
+        <h1>Padrão</h1>
+      </div>
+      <button class="icon-button" id="history-toggle" type="button" aria-label="Mostrar histórico" aria-expanded="false" title="Histórico">◷</button>
+    </header>
+
+    <section class="display" aria-live="polite" aria-atomic="true">
+      <div class="expression" id="expression"></div>
+      <output class="screen" id="screen">0</output>
+    </section>
+
+    <div class="memory-row" role="group" aria-label="Memória">
+      <button class="memory-button" type="button" data-memory="clear" disabled>MC</button>
+      <button class="memory-button" type="button" data-memory="recall" disabled>MR</button>
+      <button class="memory-button" type="button" data-memory="add">M+</button>
+      <button class="memory-button" type="button" data-memory="subtract">M−</button>
+      <button class="memory-button" type="button" data-memory="store">MS</button>
+      <button class="memory-button" id="memory-toggle" type="button" aria-label="Mostrar memória" aria-expanded="false">M⌄</button>
+    </div>
+
+    <div class="keys" role="group" aria-label="Teclado da calculadora">
+      <button class="key function" type="button" data-action="percent" aria-label="Porcentagem">%</button>
+      <button class="key function" type="button" data-action="clear-entry">CE</button>
+      <button class="key function" type="button" data-action="clear">C</button>
+      <button class="key function" type="button" data-action="backspace" aria-label="Apagar último dígito">⌫</button>
+
+      <button class="key function" type="button" data-action="reciprocal" aria-label="Inverso">¹/x</button>
+      <button class="key function" type="button" data-action="square" aria-label="Elevar ao quadrado">x²</button>
+      <button class="key function" type="button" data-action="sqrt" aria-label="Raiz quadrada">²√x</button>
+      <button class="key function operator" type="button" data-operator="divide" aria-label="Dividir">÷</button>
+
+      <button class="key" type="button" data-digit="7">7</button>
+      <button class="key" type="button" data-digit="8">8</button>
+      <button class="key" type="button" data-digit="9">9</button>
+      <button class="key function operator" type="button" data-operator="multiply" aria-label="Multiplicar">×</button>
+
+      <button class="key" type="button" data-digit="4">4</button>
+      <button class="key" type="button" data-digit="5">5</button>
+      <button class="key" type="button" data-digit="6">6</button>
+      <button class="key function operator" type="button" data-operator="subtract" aria-label="Subtrair">−</button>
+
+      <button class="key" type="button" data-digit="1">1</button>
+      <button class="key" type="button" data-digit="2">2</button>
+      <button class="key" type="button" data-digit="3">3</button>
+      <button class="key function operator" type="button" data-operator="add" aria-label="Somar">+</button>
+
+      <button class="key function" type="button" data-action="sign" aria-label="Alternar sinal">+/−</button>
+      <button class="key" type="button" data-digit="0">0</button>
+      <button class="key" type="button" data-action="decimal" aria-label="Vírgula decimal">,</button>
+      <button class="key equals" type="button" data-action="equals" aria-label="Igual">=</button>
+    </div>
+
+    <section class="panel" id="memory-panel" hidden>
+      <div class="panel-heading">
+        <h2>Memória</h2>
+        <button class="text-button" id="memory-clear" type="button">Limpar memória</button>
+      </div>
+      <p class="empty" id="memory-value">Memória vazia.</p>
+    </section>
+
+    <section class="panel" id="history-panel" hidden>
+      <div class="panel-heading">
+        <h2>Histórico</h2>
+        <button class="text-button" id="history-clear" type="button">Limpar</button>
+      </div>
+      <ol class="history-list" id="history-list">
+        <li class="empty">Os cálculos aparecerão aqui.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script>
+    const screen = document.querySelector("#screen");
+    const expression = document.querySelector("#expression");
+    const keys = document.querySelector(".keys");
+    const historyList = document.querySelector("#history-list");
+    const historyPanel = document.querySelector("#history-panel");
+    const memoryPanel = document.querySelector("#memory-panel");
+    const memoryValueLabel = document.querySelector("#memory-value");
+    const history = [];
+    const symbols = { add: "+", subtract: "−", multiply: "×", divide: "÷" };
+    let currentEntry = "0";
+    let storedValue = null;
+    let pendingOperator = null;
+    let waitingForOperand = false;
+    let lastOperator = null;
+    let lastOperand = null;
+    let memoryValue = null;
+
+    function numberFromEntry() {
+      return Number(currentEntry.replace(",", "."));
+    }
+
+    function formatNumber(value) {
+      if (!Number.isFinite(value)) return "Erro";
+      return new Intl.NumberFormat("pt-BR", {
+        maximumSignificantDigits: 12
+      }).format(value);
+    }
+
+    function setEntry(value) {
+      currentEntry = String(value).replace(".", ",");
+    }
+
+    function render() {
+      const value = numberFromEntry();
+      if (currentEntry.endsWith(",")) {
+        screen.textContent = `${formatNumber(value)},`;
+      } else {
+        screen.textContent = currentEntry === "-" ? "-" : formatNumber(value);
+      }
+
+      document.querySelector('[data-memory="clear"]').disabled = memoryValue === null;
+      document.querySelector('[data-memory="recall"]').disabled = memoryValue === null;
+      memoryValueLabel.textContent = memoryValue === null
+        ? "Memória vazia."
+        : formatNumber(memoryValue);
+    }
+
+    function showError(text) {
+      currentEntry = "0";
+      storedValue = null;
+      pendingOperator = null;
+      waitingForOperand = true;
+      lastOperator = null;
+      lastOperand = null;
+      expression.textContent = text;
+      screen.textContent = "Erro";
+      renderMemoryState();
+    }
+
+    function renderMemoryState() {
+      document.querySelector('[data-memory="clear"]').disabled = memoryValue === null;
+      document.querySelector('[data-memory="recall"]').disabled = memoryValue === null;
+      memoryValueLabel.textContent = memoryValue === null
+        ? "Memória vazia."
+        : formatNumber(memoryValue);
+    }
+
+    function calculate(first, second, operator) {
+      let result;
+      if (operator === "add") result = first + second;
+      if (operator === "subtract") result = first - second;
+      if (operator === "multiply") result = first * second;
+      if (operator === "divide") {
+        if (second === 0) throw new Error("Não é possível dividir por zero.");
+        result = first / second;
+      }
+      if (!Number.isFinite(result)) throw new Error("O resultado está fora do limite permitido.");
+      return result;
+    }
+
+    function addToHistory(text) {
+      history.unshift(text);
+      history.splice(20);
+      historyList.replaceChildren();
+      history.forEach((item) => {
+        const row = document.createElement("li");
+        row.className = "history-item";
+        row.textContent = item;
+        historyList.append(row);
+      });
+    }
+
+    function inputDigit(digit) {
+      if (waitingForOperand) {
+        currentEntry = digit;
+        waitingForOperand = false;
+        if (pendingOperator === null) {
+          lastOperator = null;
+          lastOperand = null;
+        }
+      } else if (currentEntry === "0") {
+        currentEntry = digit;
+      } else if (currentEntry === "-0") {
+        currentEntry = `-${digit}`;
+      } else {
+        currentEntry += digit;
+      }
+      expression.textContent = pendingOperator
+        ? `${formatNumber(storedValue)} ${symbols[pendingOperator]}`
+        : "";
+      render();
+    }
+
+    function chooseOperator(operator) {
+      const currentValue = numberFromEntry();
+      if (pendingOperator !== null && !waitingForOperand) {
+        const result = calculate(storedValue, currentValue, pendingOperator);
+        setEntry(result);
+        storedValue = result;
+      } else if (storedValue === null || pendingOperator === null) {
+        storedValue = currentValue;
+      }
+
+      pendingOperator = operator;
+      waitingForOperand = true;
+      lastOperator = null;
+      lastOperand = null;
+      expression.textContent = `${formatNumber(storedValue)} ${symbols[operator]}`;
+      render();
+    }
+
+    function equals() {
+      if (pendingOperator !== null) {
+        const operand = waitingForOperand ? storedValue : numberFromEntry();
+        const first = storedValue;
+        const operator = pendingOperator;
+        const result = calculate(first, operand, operator);
+        addToHistory(`${formatNumber(first)} ${symbols[operator]} ${formatNumber(operand)} = ${formatNumber(result)}`);
+        setEntry(result);
+        pendingOperator = null;
+        storedValue = null;
+        lastOperator = operator;
+        lastOperand = operand;
+        waitingForOperand = true;
+        expression.textContent = "";
+      } else if (lastOperator !== null) {
+        const first = numberFromEntry();
+        const result = calculate(first, lastOperand, lastOperator);
+        addToHistory(`${formatNumber(first)} ${symbols[lastOperator]} ${formatNumber(lastOperand)} = ${formatNumber(result)}`);
+        setEntry(result);
+        waitingForOperand = true;
+        expression.textContent = "";
+      }
+      render();
+    }
+
+    function applyUnary(action) {
+      const value = numberFromEntry();
+      let result;
+      let label;
+      if (action === "percent") {
+        result = pendingOperator && (pendingOperator === "add" || pendingOperator === "subtract")
+          ? storedValue * value / 100
+          : value / 100;
+        label = `${formatNumber(value)}%`;
+      } else if (action === "reciprocal") {
+        if (value === 0) throw new Error("Não é possível dividir por zero.");
+        result = 1 / value;
+        label = `1/(${formatNumber(value)})`;
+      } else if (action === "square") {
+        result = value * value;
+        label = `sqr(${formatNumber(value)})`;
+      } else {
+        if (value < 0) throw new Error("Não existe raiz quadrada real de número negativo.");
+        result = Math.sqrt(value);
+        label = `√(${formatNumber(value)})`;
+      }
+      if (!Number.isFinite(result)) throw new Error("O resultado está fora do limite permitido.");
+
+      const formatted = formatNumber(result);
+      addToHistory(`${label} = ${formatted}`);
+      setEntry(result);
+      waitingForOperand = false;
+      lastOperator = null;
+      lastOperand = null;
+      expression.textContent = "";
+      render();
+    }
+
+    function handleAction(action) {
+      if (action === "clear") {
+        currentEntry = "0";
+        storedValue = null;
+        pendingOperator = null;
+        waitingForOperand = false;
+        lastOperator = null;
+        lastOperand = null;
+        expression.textContent = "";
+      } else if (action === "clear-entry") {
+        currentEntry = "0";
+        waitingForOperand = false;
+        lastOperator = null;
+        lastOperand = null;
+      } else if (action === "backspace") {
+        if (waitingForOperand) waitingForOperand = false;
+        currentEntry = currentEntry.length <= 1 || currentEntry.length === 2 && currentEntry.startsWith("-")
+          ? "0"
+          : currentEntry.slice(0, -1);
+      } else if (action === "decimal") {
+        if (waitingForOperand) {
+          currentEntry = "0,";
+          waitingForOperand = false;
+        } else if (!currentEntry.includes(",")) {
+          currentEntry += ",";
+        }
+      } else if (action === "sign") {
+        currentEntry = currentEntry.startsWith("-")
+          ? currentEntry.slice(1)
+          : `-${currentEntry}`;
+        waitingForOperand = false;
+      } else if (action === "equals") {
+        equals();
+        return;
+      } else {
+        applyUnary(action);
+        return;
+      }
+
+      render();
+    }
+
+    keys.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      try {
+        if (button.dataset.digit !== undefined) inputDigit(button.dataset.digit);
+        else if (button.dataset.operator) chooseOperator(button.dataset.operator);
+        else handleAction(button.dataset.action);
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    document.querySelector(".memory-row").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-memory]");
+      if (!button) return;
+      const value = numberFromEntry();
+      if (button.dataset.memory === "clear") memoryValue = null;
+      if (button.dataset.memory === "recall" && memoryValue !== null) {
+        setEntry(memoryValue);
+        waitingForOperand = false;
+      }
+      if (button.dataset.memory === "add") memoryValue = (memoryValue || 0) + value;
+      if (button.dataset.memory === "subtract") memoryValue = (memoryValue || 0) - value;
+      if (button.dataset.memory === "store") memoryValue = value;
+      render();
+    });
+
+    document.querySelector("#memory-toggle").addEventListener("click", (event) => {
+      const button = event.currentTarget;
+      memoryPanel.hidden = !memoryPanel.hidden;
+      button.setAttribute("aria-expanded", String(!memoryPanel.hidden));
+    });
+
+    document.querySelector("#memory-clear").addEventListener("click", () => {
+      memoryValue = null;
+      render();
+    });
+
+    document.querySelector("#history-toggle").addEventListener("click", (event) => {
+      const button = event.currentTarget;
+      historyPanel.hidden = !historyPanel.hidden;
+      button.setAttribute("aria-expanded", String(!historyPanel.hidden));
+    });
+
+    document.querySelector("#history-clear").addEventListener("click", () => {
+      history.splice(0);
+      historyList.innerHTML = '<li class="empty">Os cálculos aparecerão aqui.</li>';
+    });
+
+    render();
+  </script>
+</body>
+</html>
